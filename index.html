@@ -64,6 +64,8 @@
         #splash-overlay.phase-gtv .sp-frame::after  { opacity: 0.8; }
         #splash-overlay .splash-logo { animation: sp-logo-in 1s ease both; }
         @keyframes sp-logo-in { 0% { opacity: 0; transform: scale(0.8); } 100% { opacity: 1; transform: none; } }
+        #splash-overlay .loader-row { animation: sp-fade 0.8s ease 4.4s both; }
+        @keyframes sp-fade { 0% { opacity: 0; } 100% { opacity: 1; } }
         .sp-title, .sp-sub { position: relative; z-index: 1; }
         .sp-dot, .sp-flash { z-index: 2; }
         .sp-title {
@@ -1528,10 +1530,13 @@
         return true;
     }
 
-    /* 重新檢測；變順暢就直接播放 */
+    /* 使用者是否按過播放（沒按過就不會自動開始播放） */
+    let userPlayRequested = false;
+
+    /* 重新檢測；變順暢且使用者想播放時才播放 */
     function recheckNetwork() {
         checkNetwork().then(function(r) {
-            if (r.was === 'slow' && r.now === 'fast') playSong(currentSongIndex);
+            if (r.was === 'slow' && r.now === 'fast' && userPlayRequested) playSong(currentSongIndex);
         });
     }
     window.addEventListener('online', recheckNetwork);
@@ -1779,16 +1784,19 @@
 
     function togglePlay() {
         if (netState === 'slow' && !isPlaying) {
+            userPlayRequested = true;
             setNetStatus('');
             recheckNetwork();      // 再測一次，若已變順暢就直接播放
             return;
         }
         if (blockedByNet()) return;
         if (isPlaying) {
+            userPlayRequested = false;
             audio.pause();
             isPlaying = false;
             updateUI();
         } else {
+            userPlayRequested = true;
             if (!audio.src || audio.ended) {
                 playSong(currentSongIndex);
             } else {
@@ -1830,7 +1838,7 @@
         });
     }
 
-    function applySchedule(result, isDateChange = false) {
+    function applySchedule(result, isDateChange = false, resume = false) {
         songs = [...allSongs];
         randomPool = [...allSongs];
         
@@ -1874,27 +1882,20 @@
         }
         audio.load();
         
-        audio.play().then(() => {
-            isPlaying = true;
-            updateUI();
-        }).catch(() => {
+        // 不自動播放：要使用者按播放鍵才播（避免和歡迎語音碰撞）
+        // 只有跨日換歌單、且換日前本來就在播放時，才接著播
+        if (resume) {
+            audio.play().then(() => {
+                isPlaying = true;
+                updateUI();
+            }).catch(() => {
+                isPlaying = false;
+                updateUI();
+            });
+        } else {
             isPlaying = false;
             updateUI();
-            if (!isDateChange) {
-                const enableAudio = () => {
-                    if (!isPlaying) {
-                        audio.play().then(() => {
-                            isPlaying = true;
-                            updateUI();
-                        }).catch(() => {});
-                    }
-                    document.removeEventListener('click', enableAudio);
-                    document.removeEventListener('touchstart', enableAudio);
-                };
-                document.addEventListener('click', enableAudio);
-                document.addEventListener('touchstart', enableAudio);
-            }
-        });
+        }
     }
 
     function handleScheduleUpdate(todayPlaylist) {
@@ -1967,9 +1968,10 @@
             
             loadTodayPlaylist().then((result) => {
                 if (result && result.type === 'schedule' && result.songs.length > 0) {
+                    const wasPlaying = isPlaying;
                     audio.pause();
                     isPlaying = false;
-                    applySchedule(result, true);
+                    applySchedule(result, true, wasPlaying);
                 } else {
                     songs = [...allSongs];
                     if (result && result.type === 'default') {
