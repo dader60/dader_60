@@ -1173,6 +1173,71 @@
 </div>
 
 <script>
+    /* ===== 🔊 進站歡迎語音（只播一次） ===== */
+    (function () {
+        var WELCOME_TEXT = '歡迎使用靠北達德多元匿名網頁系統';
+        var played = false;      // 已經開始播放
+        var armed = false;       // 已掛上「等使用者互動」的監聽
+        var synth = window.speechSynthesis;
+        if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return;
+
+        function pickVoice() {
+            var voices = synth.getVoices() || [];
+            var i;
+            for (i = 0; i < voices.length; i++) { if (/^zh[-_]TW$/i.test(voices[i].lang)) return voices[i]; }
+            for (i = 0; i < voices.length; i++) { if (/^zh/i.test(voices[i].lang)) return voices[i]; }
+            return null;
+        }
+
+        function speak() {
+            if (played) return;
+            try {
+                synth.cancel();
+                var u = new SpeechSynthesisUtterance(WELCOME_TEXT);
+                u.lang = 'zh-TW';
+                var v = pickVoice();
+                if (v) u.voice = v;
+                u.rate = 1;
+                u.pitch = 1;
+                u.volume = 1;
+                u.onstart = function () { played = true; disarm(); };
+                u.onerror = function () { if (!played) arm(); };
+                synth.speak(u);
+                // 部分瀏覽器被擋時不會觸發 onerror，保險：1.5 秒內沒開始就等使用者互動再播
+                setTimeout(function () { if (!played) { synth.cancel(); arm(); } }, 1500);
+            } catch (e) { arm(); }
+        }
+
+        function onGesture() { disarm(); speak(); }
+        var events = ['click', 'touchstart', 'keydown', 'pointerdown'];
+        function arm() {
+            if (armed || played) return;
+            armed = true;
+            events.forEach(function (n) { document.addEventListener(n, onGesture, { passive: true }); });
+        }
+        function disarm() {
+            if (!armed) return;
+            armed = false;
+            events.forEach(function (n) { document.removeEventListener(n, onGesture); });
+        }
+
+        function start() {
+            // 語音清單有些瀏覽器要稍等才載入
+            if (synth.getVoices().length === 0 && 'onvoiceschanged' in synth) {
+                var done = false;
+                synth.onvoiceschanged = function () { if (!done) { done = true; speak(); } };
+                setTimeout(function () { if (!done) { done = true; speak(); } }, 500);
+            } else {
+                speak();
+            }
+        }
+
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+        else start();
+    })();
+</script>
+
+<script>
     /* ===== 🔥 隱藏歡迎介面（多重保險） ===== */
     function hideSplash() {
         const splash = document.getElementById('splash-overlay');
