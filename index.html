@@ -5,14 +5,83 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>靠北達德速度版⚡⚡⚡</title>
     <style>
-            /* --- 啟動動畫樣式 (動畫時間為總計 3.5 秒---)  */
+            /* --- 啟動動畫樣式 (總計 10 秒：Android TV 5 秒 → Google TV 5 秒) --- */
         #splash-overlay {
             position: fixed;
             top: 0; left: 0; width: 100%; height: 100%;
-            background: #87CEEB; 
+            background: #07070f; 
             display: flex; flex-direction: column; justify-content: center; align-items: center;
             z-index: 10000; 
-            transition: opacity 0.5s ease;
+            transition: opacity 0.5s ease, background 0.6s ease;
+        }
+
+        /* 開機動畫：四色光點匯聚 → 文字浮現（光暈呼吸）→ 5 秒後原本的 Google 流動邊框亮起 */
+        .sp-glow {
+            position: absolute; left: 50%; top: 50%; width: 520px; height: 520px; margin: -260px 0 0 -260px;
+            border-radius: 50%; pointer-events: none;
+            background: radial-gradient(circle, rgba(90,120,255,0.38) 0%, rgba(255,130,70,0.14) 38%, rgba(0,0,0,0) 68%);
+            opacity: 0;
+            animation: sp-glow-in 1.5s ease 2.2s both, sp-breathe 3.2s ease-in-out 3.7s infinite;
+        }
+        @keyframes sp-glow-in { 0% { opacity: 0; } 100% { opacity: 0.6; } }
+        @keyframes sp-breathe {
+            0%, 100% { transform: scale(0.85); opacity: 0.55; }
+            50%      { transform: scale(1.15); opacity: 1; }
+        }
+        .sp-dot {
+            position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px;
+            border-radius: 50%; opacity: 0; pointer-events: none;
+            animation: sp-fly 2.6s cubic-bezier(0.45, 0, 0.25, 1) 0.3s both;
+        }
+        .sp-dot.b { background: #4285F4; box-shadow: 0 0 16px 3px #4285F4; --sx: -32vmin; --sy: 20vmin;  --ox: 10vmin;  --oy: 14vmin; }
+        .sp-dot.r { background: #EA4335; box-shadow: 0 0 16px 3px #EA4335; --sx: 30vmin;  --sy: -22vmin; --ox: -12vmin; --oy: -10vmin; }
+        .sp-dot.y { background: #FBBC05; box-shadow: 0 0 16px 3px #FBBC05; --sx: -22vmin; --sy: 34vmin;  --ox: 16vmin;  --oy: 6vmin; }
+        .sp-dot.g { background: #34A853; box-shadow: 0 0 16px 3px #34A853; --sx: 36vmin;  --sy: 24vmin;  --ox: -8vmin;  --oy: 16vmin; }
+        @keyframes sp-fly {
+            0%   { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(0.5); }
+            15%  { opacity: 1; }
+            45%  { opacity: 1; transform: translate(calc(var(--sx) * 0.4 + var(--ox)), calc(var(--sy) * 0.4 + var(--oy))) scale(0.9); }
+            70%  { opacity: 1; transform: translate(0, 0) scale(1); }
+            85%  { opacity: 1; transform: translate(0, 0) scale(1.8); }
+            100% { opacity: 0; transform: translate(0, 0) scale(0.2); }
+        }
+        .sp-flash {
+            position: absolute; left: 50%; top: 50%; width: 150px; height: 150px; margin: -75px 0 0 -75px;
+            border-radius: 50%; pointer-events: none; opacity: 0;
+            background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0) 65%);
+            animation: sp-flash 2.6s ease 0.3s both;
+        }
+        @keyframes sp-flash {
+            0%, 68% { opacity: 0; transform: scale(0.2); }
+            80%     { opacity: 1; transform: scale(1); }
+            100%    { opacity: 0; transform: scale(2.4); }
+        }
+        /* 文字外框：原本的 Google 四色流動邊框，5 秒後才亮起 */
+        #splash-overlay .sp-frame { background: transparent; transition: background 0.8s ease; }
+        #splash-overlay .sp-frame::before,
+        #splash-overlay .sp-frame::after { opacity: 0; transition: opacity 0.8s ease; }
+        #splash-overlay.phase-gtv .sp-frame::before { opacity: 1; }
+        #splash-overlay.phase-gtv .sp-frame::after  { opacity: 0.8; }
+        #splash-overlay .splash-logo { animation: sp-logo-in 1s ease both; }
+        @keyframes sp-logo-in { 0% { opacity: 0; transform: scale(0.8); } 100% { opacity: 1; transform: none; } }
+        .sp-title, .sp-sub { position: relative; z-index: 1; }
+        .sp-dot, .sp-flash { z-index: 2; }
+        .sp-title {
+            font-size: min(30px, 7vw); font-weight: 800; letter-spacing: 0.12em; white-space: nowrap;
+            animation: sp-in 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) 2.5s both;
+        }
+        .sp-grad {
+            background: linear-gradient(90deg, #ff4d36, #ff9a2e, #ffc83d);
+            -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent; color: transparent;
+        }
+        .sp-sub {
+            font-size: min(15px, 4vw); letter-spacing: 0.4em; color: rgba(255,255,255,0.78);
+            animation: sp-in 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) 3.1s both;
+        }
+        @keyframes sp-in {
+            0%   { opacity: 0; filter: blur(10px); transform: scale(0.9); }
+            100% { opacity: 1; filter: blur(0); transform: none; }
         }
         .splash-logo-box {
             perspective: 1000px;
@@ -848,26 +917,12 @@
     <div class="splash-logo-box">
         <img src="avatar.jpg" alt="Logo" class="splash-logo" onerror="this.style.display='none'">
     </div>
-    <div class="splash-text-frame">
-        <div class="wave-text">
-            <span>歡</span>
-            <span>迎</span>
-            <span>使</span>
-            <span>用</span>
-            <span>靠</span>
-            <span>北</span>
-            <span>達</span>
-            <span>德</span>
-            <span>⚡</span>
-        </div>
-        <div class="wave-text">
-            <span>多</span>
-            <span>元</span>
-            <span>匿</span>
-            <span>名</span>
-            <span>系</span>
-            <span>統</span>
-        </div>
+    <div class="splash-text-frame sp-frame">
+        <div class="sp-glow"></div>
+        <i class="sp-dot b"></i><i class="sp-dot r"></i><i class="sp-dot y"></i><i class="sp-dot g"></i>
+        <div class="sp-flash"></div>
+        <div class="sp-title"><span class="sp-grad">歡迎使用靠北達德</span>⚡</div>
+        <div class="sp-sub">多元匿名系統</div>
     </div>
     <div class="loader-row">
         <div class="win11-loader"></div>
@@ -1239,6 +1294,16 @@
 
 <script>
     /* ===== 🔥 隱藏歡迎介面（多重保險） ===== */
+    /* 動畫總長 10 秒：前 5 秒光點匯聚＋文字浮現，後 5 秒四色流動邊框亮起 */
+    const SPLASH_ATV_MS = 5000;
+    const SPLASH_TOTAL_MS = 10000;
+    function splashToGoogleTv() {
+        const o = document.getElementById('splash-overlay');
+        if (o) o.classList.add('phase-gtv');   // 5 秒後亮起四色流動邊框
+    }
+    setTimeout(splashToGoogleTv, SPLASH_ATV_MS);
+    setTimeout(function () { hideSplash(); }, SPLASH_TOTAL_MS);
+
     function hideSplash() {
         const splash = document.getElementById('splash-overlay');
         if (splash && splash.style.display !== 'none') {
@@ -1256,14 +1321,14 @@
     });
 
     document.addEventListener('DOMContentLoaded', function() {
-        setTimeout(hideSplash, 3500);
+        setTimeout(hideSplash, SPLASH_TOTAL_MS);
         setTimeout(function() {
             const splash = document.getElementById('splash-overlay');
             if (splash && splash.style.display !== 'none') {
                 console.warn('⚠️ 歡迎介面卡住，強制隱藏');
                 hideSplash();
             }
-        }, 5000);
+        }, SPLASH_TOTAL_MS + 1500);
     });
 
     /* ===== 🔥 靠達創立日顯示模式（點擊切換） ===== */
