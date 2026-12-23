@@ -2165,9 +2165,11 @@
 </script>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
 <script>
     const firebaseConfig = {
+        apiKey: "AIzaSyC82pjOh0FgknrAQShr4iJBYYrFDYTNVDM",
         databaseURL: "https://total-views-969ba-default-rtdb.asia-southeast1.firebasedatabase.app/" 
     };
     
@@ -2176,8 +2178,17 @@
             firebase.initializeApp(firebaseConfig);
             const db = firebase.database();
             const viewsRef = db.ref('total_views');
-            viewsRef.transaction((currentValue) => {
-                return (currentValue || 0) + 1;
+            // 先匿名登入（已登入的管理員維持原帳號），再依安全規則同時寫入兩個欄位
+            const stop = firebase.auth().onAuthStateChanged((user) => {
+                if (!user) {
+                    firebase.auth().signInAnonymously().catch((e) => console.error("匿名登入失敗：", e));
+                    return;
+                }
+                stop();
+                const updates = {};
+                updates['total_views'] = firebase.database.ServerValue.increment(1);
+                updates['viewers/' + user.uid + '/last'] = firebase.database.ServerValue.TIMESTAMP;
+                db.ref().update(updates).catch((e) => console.warn("計數寫入失敗：", e.message));
             });
             viewsRef.on('value', (snapshot) => {
                 const count = snapshot.val();
