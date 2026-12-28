@@ -1115,6 +1115,7 @@
     <a href="https://www.instagram.com/channel/AbaNRbRrwua33brb/" target="_blank" class="card">🔥 靠北達德專區 (IG 頻道)</a>
     <a href="https://www.tiktok.com/@dader_.60?is_from_webapp=1&sender_device=pc" target="_blank" class="card owner-tiktok">🎵 靠北達德抖音</a>
     <a href="https://youtube.com/channel/UCmvPBFxN0SJw9ATLiajD9vQ?si=vD6X6CMUKx5RS_7n" target="_blank" class="card yt-card">▶️ YouTube 靠北達德</a>
+    <a href="https://drive.google.com/drive/folders/1YTyW2IN-hK48ny5rbQM8s64YCwVDKSvz?usp=sharing" target="_blank" class="card">🎬 61周年園遊會影片檔案</a>
     <a href="https://dader60.github.io/dader/" target="_blank" class="card">🚨 投訴系統</a>
     <div class="card" style="background: linear-gradient(135deg, #11998e, #38ef7d); color: white; border: none; box-shadow: 0 4px 12px rgba(56, 239, 125, 0.25); padding: 18px; margin-bottom: 15px; text-align: center; box-sizing: border-box;">
         <div style="font-size: 18px; font-weight: bold; margin-bottom: 12px; letter-spacing: 1px; display: flex; align-items: center; justify-content: center; gap: 8px;">
@@ -2165,11 +2166,9 @@
 </script>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
 <script>
     const firebaseConfig = {
-        apiKey: "AIzaSyC82pjOh0FgknrAQShr4iJBYYrFDYTNVDM",
         databaseURL: "https://total-views-969ba-default-rtdb.asia-southeast1.firebasedatabase.app/" 
     };
     
@@ -2178,17 +2177,8 @@
             firebase.initializeApp(firebaseConfig);
             const db = firebase.database();
             const viewsRef = db.ref('total_views');
-            // 先匿名登入（已登入的管理員維持原帳號），再依安全規則同時寫入兩個欄位
-            const stop = firebase.auth().onAuthStateChanged((user) => {
-                if (!user) {
-                    firebase.auth().signInAnonymously().catch((e) => console.error("匿名登入失敗：", e));
-                    return;
-                }
-                stop();
-                const updates = {};
-                updates['total_views'] = firebase.database.ServerValue.increment(1);
-                updates['viewers/' + user.uid + '/last'] = firebase.database.ServerValue.TIMESTAMP;
-                db.ref().update(updates).catch((e) => console.warn("計數寫入失敗：", e.message));
+            viewsRef.transaction((currentValue) => {
+                return (currentValue || 0) + 1;
             });
             viewsRef.on('value', (snapshot) => {
                 const count = snapshot.val();
